@@ -1,50 +1,53 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Stock') }}{% endblock %}
+{% block title %}Stock{% endblock %}
 
 {% block content %}
 
-{% set form_page = can_edit('stock') and (edit_stock or request.args.get('new')) %}
 <div class="header">
-    {% if can_edit('stock') %}
-        <h1>{{ t('Stock Management') }}</h1>
-        <p>{{ t('Insert, Search, Update and Delete Stock') }}</p>
+    {% if session.role == 'ADMIN' %}
+        <h1>Stock Management</h1>
+        <p>Add, Search, Update and Delete Stock</p>
     {% else %}
-        <h1>{{ t('Stock') }}</h1>
-        <p>{{ t('View and Search Stock') }}</p>
+        <h1>Stock</h1>
+        <p>View and Search Stock (view only)</p>
     {% endif %}
 </div>
 
-{% if form_page %}
+
+{% if session.role == 'ADMIN' %}
 <div class="form-box">
 
-    <h2>{{ t('Update Stock' if edit_stock else 'Add Stock') }}</h2>
+    <h2>{{ 'Update Stock' if edit_stock else 'Add Stock' }}</h2>
 
     <form method="POST">
-
         <div class="form-grid">
 
-            <input type="text" class="id-field" value="{{ t('ID') }}: {{ edit_stock[0] if edit_stock else next_id('STOCK', 'STOCK_ID') }}" disabled aria-label="ID">
-
-            <input type="hidden" name="stock_id"
-                   value="{{ edit_stock[0] if edit_stock else next_id('STOCK', 'STOCK_ID') }}">
+            <input type="number" name="stock_id" placeholder="Stock ID"
+                   value="{{ edit_stock[0] if edit_stock else '' }}"
+                   {% if edit_stock %}readonly{% endif %} required>
 
             <select name="product_id" required>
-                <option value="" disabled {{ 'selected' if not edit_stock }}>{{ t('Select Product') }}</option>
+                <option value="">-- Select Product --</option>
                 {% for p in product_list %}
-                <option value="{{ p[0] }}" {{ 'selected' if edit_stock and edit_stock[1] == p[0] }}>
-                    {{ p[1] }}
+                <option value="{{ p[0] }}"
+                    {% if edit_stock and edit_stock[1] == p[0] %}selected{% endif %}>
+                    {{ p[0] }} - {{ p[1] }}
                 </option>
                 {% endfor %}
             </select>
 
-            <input type="number" name="quantity" placeholder="{{ t('Quantity') }}" min="1" max="100000" step="1"
+            <input type="number" name="quantity" min="0" placeholder="Quantity"
                    value="{{ edit_stock[2] if edit_stock else '' }}" required>
 
             {% if edit_stock %}
-                <button type="submit" name="action" value="update" class="update-btn">{{ t('Update Stock') }}</button>
-                <a href="{{ url_for('stock') }}" class="clear-btn">{{ t('Cancel') }}</a>
+                <button type="submit" name="action" value="update" class="update-btn">
+                    Update Stock
+                </button>
+                <a href="{{ url_for('stock') }}" class="clear-btn">Cancel</a>
             {% else %}
-                <button type="submit" name="action" value="add" class="add-btn">{{ t('Add Stock') }}</button>
+                <button type="submit" name="action" value="add" class="add-btn">
+                    Add Stock
+                </button>
             {% endif %}
 
         </div>
@@ -52,45 +55,60 @@
 </div>
 {% endif %}
 
-{% if not form_page %}
-{% if can_edit('stock') %}<p><a href="{{ url_for('stock', new=1) }}" class="add-link">+ {{ t('Add Stock') }}</a></p>{% endif %}
+
 <div class="search-box">
-    <h2>{{ t('Search Stock') }}</h2>
+    <h2>Search Stock</h2>
+
     <form method="GET" class="search-form">
-        <input type="text" name="search" placeholder="{{ t('Search by Product Name') }}" value="{{ search }}">
-        <button type="submit" class="search-btn">{{ t('Search') }}</button>
-        <a href="{{ url_for('stock') }}" class="clear-btn">{{ t('Clear') }}</a>
+        <input type="text" name="search" placeholder="Search by Product Name"
+               value="{{ search }}">
+        <button type="submit" class="search-btn">Search</button>
+        <a href="{{ url_for('stock') }}" class="clear-btn">Clear</a>
     </form>
 </div>
 
+
 <div class="table-box">
-    <h2>{{ t('Stock List') }}</h2>
-    <table data-paginate><thead><tr>
-<th>{{ t('ID') }}</th><th>{{ t('Product Name') }}</th><th>{{ t('Quantity') }}</th>
-            <th>{{ t('Action') }}</th>
-        </tr></thead><tbody>
+    <h2>Stock List</h2>
+
+    <table>
+        <tr>
+            <th>Stock ID</th>
+            <th>Product ID</th>
+            <th>Product Name</th>
+            <th>Quantity</th>
+            {% if session.role == 'ADMIN' %}<th>Action</th>{% endif %}
+        </tr>
+
         {% for s in stocks %}
         <tr>
             <td>{{ s[0] }}</td>
+            <td>{{ s[1] }}</td>
             <td>{{ s[2] }}</td>
             <td>{{ s[3] }}</td>
-            <td><div class="actions">
-                <a href="{{ url_for('view', kind='stock', rid=s[0]) }}" class="clear-btn">{{ t('View') }}</a>
-                {% if can_edit('stock') %}
-                <a href="{{ url_for('stock', edit=s[0]) }}" class="edit-btn">{{ t('Edit') }}</a>
-                <form method="POST" class="action-form" data-confirm="{{ t('Delete this stock?') }}">
+
+            {% if session.role == 'ADMIN' %}
+            <td>
+                <a href="{{ url_for('stock', edit=s[0]) }}" class="edit-btn">Edit</a>
+
+                <form method="POST" class="action-form"
+                      onsubmit="return confirm('Delete this stock record?');">
                     <input type="hidden" name="stock_id" value="{{ s[0] }}">
-                    <button type="submit" name="action" value="delete" class="delete-btn">{{ t('Delete') }}</button>
+                    <button type="submit" name="action" value="delete" class="delete-btn">
+                        Delete
+                    </button>
                 </form>
+            </td>
             {% endif %}
-            </div></td>
         </tr>
         {% else %}
-        <tr><td colspan="9" class="empty">{{ t('No Stock Found') }}</td></tr>
+        <tr>
+            <td colspan="{{ 5 if session.role == 'ADMIN' else 4 }}" style="text-align:center;">
+                No Stock Found
+            </td>
+        </tr>
         {% endfor %}
-    </tbody></table>
+    </table>
 </div>
 
-{% else %}<a href="{{ url_for('stock') }}" class="clear-btn">{{ t('Back to list') }}</a>
-{% endif %}
 {% endblock %}
