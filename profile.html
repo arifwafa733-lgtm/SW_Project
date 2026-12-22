@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ t('My profile') }}{% endblock %}
+{% block content %}
+<div class="table-box profile-card">
+  {% set pic = avatar(session.user_id) %}
+  {% if pic %}<img src="{{ pic }}" alt="" class="avatar big">{% else %}<span class="avatar big">{{ u[0][:1]|upper }}</span>{% endif %}
+  <h1>{{ u[0] }}</h1>
+</div>
+<div class="table-box detail-grid">
+  <div class="detail"><small>{{ t('Role') }}</small><strong>{{ t(u[2]) }}</strong></div>
+  {% if u[3] %}<div class="detail"><small>{{ t('Department') }}</small><strong>{{ dept_label(u[3]) }}</strong></div>{% endif %}
+  <div class="detail"><small>{{ t('Phone') }}</small><strong>{{ u[1] or '—' }}</strong></div>
+</div>
+{% endblock %}
