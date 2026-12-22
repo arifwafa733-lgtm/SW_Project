@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Details') }}{% endblock %}
+{% block content %}
+{% if user %}
+<div class="table-box profile-card">
+    {% set pic = avatar(user.id) %}
+    {% if pic %}<img src="{{ pic }}" class="avatar big" alt="">{% else %}<span class="avatar big">{{ icon('user', 64) }}</span>{% endif %}
+    <form method="POST" action="{{ url_for('user_photo', uid=user.id) }}" enctype="multipart/form-data" class="photo-form">
+        <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required aria-label="{{ t('Photo') }}">
+        <button type="submit" name="action" value="save" class="update-btn">{{ t('Save photo') }}</button>
+    </form>
+    {% if pic %}
+    <form method="POST" action="{{ url_for('user_photo', uid=user.id) }}" data-confirm="{{ t('Remove this photo?') }}">
+        <button type="submit" name="action" value="remove" class="delete-btn">{{ t('Remove photo') }}</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+<div class="table-box">
+    <h2>{{ t('Full Details') }}</h2>
+    <div class="detail-grid">
+        {% for label, value in fields if not label.endswith(' Id') %}
+        <div class="detail"><small>{{ t(label) }}</small><strong>{% if value is none %}—{% elif label == 'Department' %}{{ dept_label(value) }}{% elif label in ['Status', 'User Role'] %}{{ t(value) }}{% else %}{{ value }}{% endif %}</strong></div>
+        {% endfor %}
+        {% if user %}
+        <div class="detail"><small>{{ t('Password') }}</small>
+            <div class="pw"><input type="password" readonly value="{{ user.password }}" placeholder="••••••••"><button type="button" data-eye title="{{ t('Show password') }}">{{ icon('eye', 18) }}</button></div>
+        </div>
+        {% endif %}
+    </div>
+    <p class="no-print"><a href="{{ url_for('product' if kind == 'product' else kind) }}" class="clear-btn">{{ t('Back') }}</a></p>
+</div>
+{% endblock %}
