@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="table-box"><h2>{{ t('Low stock notifications') }}</h2><table data-paginate><thead><tr><th>{{ t('Phone') }}</th><th>{{ t('Left') }}</th></tr></thead><tbody>
+{% for name, qty in items %}<tr><td>{{ name }}</td><td style="color:#9b2c2c;font-weight:bold">{{ qty }}</td></tr>
+{% else %}<tr><td colspan="2">{{ t('All products have enough stock.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
