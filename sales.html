@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Sales') }}<script>
+  // quantity can never be 0 and can never be more than what is in stock
+  (function () {
+    var sel = document.querySelector('select[name=product_id]'), qty = document.querySelector('input[name=quantity]');
+    sel.addEventListener('change', function () {
+      var left = parseInt(sel.selectedOptions[0].dataset.stock, 10) || 1;
+      qty.max = left;
+      if (qty.value && +qty.value > left) qty.value = left;
+    });
+  })();
+</script>
+{% endblock %}
+{% block content %}
+<div class="header"><h1>{{ t('Phone Sales') }}</h1><p>{{ t('Sell phones and print invoices') }}</p></div>
+<div class="form-box">
+    <h2>{{ t('New Sale') }}</h2>
+    <form method="POST"><div class="form-grid">
+        <select name="product_id" required>
+            <option value="" disabled selected>{{ t('Select Phone') }}</option>
+            {% for p in phones %}<option value="{{ p[0] }}" data-stock="{{ p[4] }}">{{ p[1] }} {{ p[2] or '' }} - {{ p[3] }} ({{ p[4] }} {{ t('in stock') }})</option>{% endfor %}
+        </select>
+        <input type="number" name="quantity" placeholder="{{ t('Quantity') }}" min="1" max="100000" step="1" required>
+        <input type="text" name="customer_name" placeholder="{{ t('Customer Name') }}" minlength="2" maxlength="100" required>
+        <input type="text" name="c_phone" placeholder="{{ t('Customer Phone') }}" pattern="\+?[0-9][0-9 \-]{6,17}" maxlength="20" inputmode="tel">
+        <button type="submit" class="add-btn">{{ t('Sell') }}</button>
+    </div></form>
+</div>
+{% include "charts.html" %}
+<div class="table-box">
+    <h2>{{ t('Sales List') }}</h2>
+    <table data-paginate><thead><tr><th>{{ t('Invoice') }}</th><th>{{ t('Phone') }}</th><th>{{ t('Customer') }}</th><th>{{ t('Qty') }}</th><th>{{ t('Total') }}</th><th>{{ t('Date') }}</th><th>{{ t('Action') }}</th></tr></thead><tbody>
+        {% for s in sales %}
+        <tr><td>{{ s[0] }}</td><td>{{ s[1] }}</td><td>{{ s[2] }}</td><td>{{ s[3] }}</td><td>{{ s[4] }}</td>
+            <td>{{ s[5].strftime('%Y-%m-%d') }}</td>
+            <td><a href="{{ url_for('invoice', sid=s[0]) }}" class="clear-btn">{{ t('View / Print') }}</a></td></tr>
+        {% else %}<tr><td colspan="7" style="text-align:center;">{{ t('No Sales Found') }}</td></tr>{% endfor %}
+    </tbody></table>
+</div>
+<script>
+  // quantity can never be 0 and can never be more than what is in stock
+  (function () {
+    var sel = document.querySelector('select[name=product_id]'), qty = document.querySelector('input[name=quantity]');
+    sel.addEventListener('change', function () {
+      var left = parseInt(sel.selectedOptions[0].dataset.stock, 10) || 1;
+      qty.max = left;
+      if (qty.value && +qty.value > left) qty.value = left;
+    });
+  })();
+</script>
+{% endblock %}
