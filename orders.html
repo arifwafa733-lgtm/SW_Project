@@ -1,80 +1,68 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Orders') }}{% endblock %}
+{% block title %}Orders{% endblock %}
 
 {% block content %}
 
-{% set form_page = can_edit('orders') and (edit_order or request.args.get('new')) %}
 <div class="header">
-    {% if can_edit('orders') %}
-        <h1>{{ t('Order Management') }}</h1>
-        <p>{{ t('Insert, Search, Update and Delete Orders') }}</p>
+    {% if session.role == 'ADMIN' %}
+        <h1>Order Management</h1>
+        <p>Add, Search, Update and Delete Orders</p>
     {% else %}
-        <h1>{{ t('Orders') }}</h1>
-        <p>{{ t('View and Search Orders') }}</p>
+        <h1>Orders</h1>
+        <p>View and Search Orders (view only)</p>
     {% endif %}
 </div>
 
 
-{% if form_page %}
-{% set eo_date = edit_order[4].strftime('%Y-%m-%d') if edit_order and edit_order[4] else '' %}
+{% if session.role == 'ADMIN' %}
 <div class="form-box">
 
-    <h2>{{ t('Update Order' if edit_order else 'Add New Order') }}</h2>
+    <h2>{{ 'Update Order' if edit_order else 'Add New Order' }}</h2>
 
     <form method="POST">
-
         <div class="form-grid">
 
-            <input type="text" class="id-field" value="{{ t('ID') }}: {{ edit_order[0] if edit_order else next_id('ORDERS', 'ORDER_ID') }}" disabled aria-label="ID">
-
-            <input type="hidden" name="order_id"
-                   value="{{ edit_order[0] if edit_order else next_id('ORDERS', 'ORDER_ID') }}">
+            <input type="number" name="order_id" placeholder="Order ID"
+                   value="{{ edit_order[0] if edit_order else '' }}"
+                   {% if edit_order %}readonly{% endif %} required>
 
             <select name="customer_id" required>
-                <option value="" disabled {{ 'selected' if not edit_order }}>{{ t('Select Customer') }}</option>
+                <option value="">-- Select Customer --</option>
                 {% for c in customer_list %}
                 <option value="{{ c[0] }}"
-                    {{ 'selected' if edit_order and edit_order[1] == c[0] }}>
-                    {{ c[1] }}
+                    {% if edit_order and edit_order[1] == c[0] %}selected{% endif %}>
+                    {{ c[0] }} - {{ c[1] }}
                 </option>
                 {% endfor %}
             </select>
 
-            <input type="number" step="0.01" name="total_amount" min="0.01" max="100000000"
-                   placeholder="{{ t('Total Amount') }}"
+            <input type="number" step="0.01" name="total_amount" placeholder="Total Amount"
                    value="{{ edit_order[2] if edit_order else '' }}" required>
 
             <select name="employee_id" required>
-                <option value="" disabled {{ 'selected' if not edit_order }}>{{ t('Select Employee') }}</option>
+                <option value="">-- Select Employee --</option>
                 {% for e in employee_list %}
                 <option value="{{ e[0] }}"
-                    {{ 'selected' if edit_order and edit_order[3] == e[0] }}>
-                    {{ e[1] }}
+                    {% if edit_order and edit_order[3] == e[0] %}selected{% endif %}>
+                    {{ e[0] }} - {{ e[1] }}
                 </option>
                 {% endfor %}
             </select>
 
-            <input type="date" name="order_date" title="{{ t('Order Date (today or later)') }}"
-                   min="{{ eo_date if eo_date and eo_date < today else today }}"
-                   value="{{ eo_date or today }}" required>
+            <input type="date" name="order_date"
+                   value="{% if edit_order and edit_order[4] %}{{ edit_order[4].strftime('%Y-%m-%d') if edit_order[4].strftime else edit_order[4] }}{% endif %}">
 
-            <select name="status" required>
-                {% for s in ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"] %}
-                <option value="{{ s }}"
-                    {{ 'selected' if edit_order and (edit_order[5] or '')|lower == s|lower }}>
-                    {{ t(s) }}
-                </option>
-                {% endfor %}
-            </select>
+            <input type="text" name="status" placeholder="Status (Pending, Delivered ...)"
+                   value="{{ edit_order[5] if edit_order and edit_order[5] else '' }}">
 
             {% if edit_order %}
                 <button type="submit" name="action" value="update" class="update-btn">
-                    {{ t('Update Order') }}
+                    Update Order
                 </button>
-                <a href="{{ url_for('orders') }}" class="clear-btn">{{ t('Cancel') }}</a>
+                <a href="{{ url_for('orders') }}" class="clear-btn">Cancel</a>
             {% else %}
                 <button type="submit" name="action" value="add" class="add-btn">
-                    {{ t('Add Order') }}
+                    Add Order
                 </button>
             {% endif %}
 
@@ -84,68 +72,63 @@
 {% endif %}
 
 
-{% if not form_page %}
-{% if can_edit('orders') %}<p><a href="{{ url_for('orders', new=1) }}" class="add-link">+ {{ t('Add Order') }}</a></p>{% endif %}
 <div class="search-box">
-    <h2>{{ t('Search Order') }}</h2>
+    <h2>Search Order</h2>
 
     <form method="GET" class="search-form">
-        <input type="text" name="search"
-               placeholder="{{ t('Search by Status') }}"
+        <input type="text" name="search" placeholder="Search by Status"
                value="{{ search }}">
-
-        <button type="submit" class="search-btn">{{ t('Search') }}</button>
-        <a href="{{ url_for('orders') }}" class="clear-btn">{{ t('Clear') }}</a>
+        <button type="submit" class="search-btn">Search</button>
+        <a href="{{ url_for('orders') }}" class="clear-btn">Clear</a>
     </form>
 </div>
 
 
 <div class="table-box">
-    <h2>{{ t('Order List') }}</h2>
+    <h2>Order List</h2>
 
-    <table data-paginate><thead><tr>
-
-
-            <th>{{ t('ID') }}</th><th>{{ t('Customer') }}</th><th>{{ t('Total Amount') }}</th><th>{{ t('Employee') }}</th>
-
-            <th>{{ t('Order Date') }}</th>
-            <th>{{ t('Status') }}</th>
-            <th>{{ t('Action') }}</th>
-        </tr></thead><tbody>
+    <table>
+        <tr>
+            <th>Order ID</th>
+            <th>Customer ID</th>
+            <th>Total Amount</th>
+            <th>Employee ID</th>
+            <th>Date</th>
+            <th>Status</th>
+            {% if session.role == 'ADMIN' %}<th>Action</th>{% endif %}
+        </tr>
 
         {% for o in orders %}
         <tr>
             <td>{{ o[0] }}</td>
-            <td>{{ dict(customer_list).get(o[1], '') }}</td><td>{{ o[2] }}</td><td>{{ dict(employee_list).get(o[3], '') }}</td>
-            
-            <td>{{ o[4].strftime('%Y-%m-%d') if o[4] else '' }}</td>
-            <td>{{ t(o[5]) if o[5] else '' }}</td>
+            <td>{{ o[1] }}</td>
+            <td>{{ o[2] }}</td>
+            <td>{{ o[3] }}</td>
+            <td>{{ o[4].strftime('%Y-%m-%d') if o[4] and o[4].strftime else (o[4] or '') }}</td>
+            <td>{{ o[5] or '' }}</td>
 
-            <td><div class="actions">
-                <a href="{{ url_for('view', kind='orders', rid=o[0]) }}" class="clear-btn">{{ t('View') }}</a>
-                {% if can_edit('orders') %}
-                <a href="{{ url_for('orders', edit=o[0]) }}" class="edit-btn">{{ t('Edit') }}</a>
+            {% if session.role == 'ADMIN' %}
+            <td>
+                <a href="{{ url_for('orders', edit=o[0]) }}" class="edit-btn">Edit</a>
 
                 <form method="POST" class="action-form"
-                      data-confirm="{{ t('Delete this order?') }}">
+                      onsubmit="return confirm('Delete this order?');">
                     <input type="hidden" name="order_id" value="{{ o[0] }}">
                     <button type="submit" name="action" value="delete" class="delete-btn">
-                        {{ t('Delete') }}
+                        Delete
                     </button>
                 </form>
+            </td>
             {% endif %}
-            </div></td>
         </tr>
         {% else %}
         <tr>
-            <td colspan="9" class="empty">
-                {{ t('No Orders Found') }}
+            <td colspan="{{ 7 if session.role == 'ADMIN' else 6 }}" style="text-align:center;">
+                No Orders Found
             </td>
         </tr>
         {% endfor %}
-    </tbody></table>
+    </table>
 </div>
 
-{% else %}<a href="{{ url_for('orders') }}" class="clear-btn">{{ t('Back to list') }}</a>
-{% endif %}
 {% endblock %}
