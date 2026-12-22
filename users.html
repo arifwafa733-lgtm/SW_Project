@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Users') }}<script>
+// the department is only used for EMPLOYEE accounts
+document.querySelectorAll('select[name=user_role]').forEach(function (role) {
+  var scope = role.closest('tr') || role.closest('form');
+  var dept = scope.querySelector('select[name=department]');
+  function sync() { dept.disabled = role.value !== 'EMPLOYEE'; if (dept.disabled) dept.value = ''; }
+  role.addEventListener('change', sync); sync();
+});
+</script>
+{% endblock %}
+{% block content %}
+<div class="header">
+    <h1>{{ t('User Management') }}</h1>
+    <p>{{ t('Insert, Search, Update and Delete Users') }}</p>
+</div>
+
+<div class="form-box">
+    <h2>{{ t('Add New User') }}</h2>
+    <form method="POST" autocomplete="off">
+        <div class="form-grid">
+            <input type="text" class="id-field" value="{{ t('ID') }}: {{ next_id('USERS', 'USER_ID') }}" disabled aria-label="ID">
+
+            <input type="text" name="username" minlength="3" maxlength="30" pattern="\S+" placeholder="{{ t('Username') }}" required>
+            <div class="pw"><input type="password" autocomplete="new-password" name="password" minlength="4" maxlength="64" placeholder="{{ t('Password') }}" required><button type="button" data-eye title="{{ t('Show password') }}">{{ icon('eye', 18) }}</button></div>
+            <input type="text" name="phone" pattern="\+?[0-9][0-9 \-]{6,17}" maxlength="20" inputmode="tel" placeholder="{{ t('Phone') }}">
+            <select name="user_role" required>
+                {% for r in ["ADMIN", "EMPLOYEE", "CUSTOMER"] %}<option value="{{ r }}" {{ 'selected' if r == 'CUSTOMER' }}>{{ t(r) }}</option>{% endfor %}
+            </select>
+            <select name="department" aria-label="{{ t('Department') }}">
+                <option value="">{{ t('Choose department') }}</option>
+                {% for code in ["PRODUCT", "STOCK", "ORDERS", "CUSTOMERS"] %}<option value="{{ code }}">{{ dept_label(code) }}</option>{% endfor %}
+            </select>
+            <button type="submit" name="action" value="add" class="add-btn">{{ t('Add User') }}</button>
+        </div>
+    </form>
+</div>
+
+<div class="search-box">
+    <h2>{{ t('Search User') }}</h2>
+    <form method="GET" class="search-form">
+        <input type="text" name="search" placeholder="{{ t('Search by Username') }}" value="{{ search }}">
+        <button type="submit" class="search-btn">{{ t('Search') }}</button>
+        <a href="{{ url_for('users') }}" class="clear-btn">{{ t('Clear') }}</a>
+    </form>
+</div>
+
+<div class="table-box">
+    <h2>{{ t('User List') }}</h2>
+    <table data-paginate>
+        <thead><tr>
+            <th>{{ t('ID') }}</th><th>{{ t('Username') }}</th><th>{{ t('Phone') }}</th><th>{{ t('Role') }}</th><th>{{ t('Department') }}</th>
+            <th>{{ t('Password') }}</th><th>{{ t('Action') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for u in users %}
+        <tr>
+            <td>{{ u[0] }}</td>
+            <td><input form="edit{{ u[0] }}" type="text" name="username" minlength="3" maxlength="30" pattern="\S+" value="{{ u[1] }}" required></td>
+            <td>{{ u[2] or '' }}</td>
+            <td>
+                <select form="edit{{ u[0] }}" name="user_role">
+                    {% for r in ["ADMIN", "EMPLOYEE", "CUSTOMER"] %}<option value="{{ r }}" {{ 'selected' if u[3] == r }}>{{ t(r) }}</option>{% endfor %}
+                </select>
+            </td>
+            <td>
+                <select form="edit{{ u[0] }}" name="department" aria-label="{{ t('Department') }}">
+                    <option value="">{{ t('Choose department') }}</option>
+                    {% for code in ["PRODUCT", "STOCK", "ORDERS", "CUSTOMERS"] %}<option value="{{ code }}" {{ 'selected' if u[5] == code }}>{{ dept_label(code) }}</option>{% endfor %}
+                </select>
+            </td>
+            <td>
+                <div class="pw"><input form="edit{{ u[0] }}" type="password" autocomplete="new-password" name="password" value="{{ u[4] }}" placeholder="••••••••"><button type="button" data-eye title="{{ t('Show password') }}">{{ icon('eye', 18) }}</button></div>
+            </td>
+            <td>
+                <div class="actions">
+                    <form method="POST" id="edit{{ u[0] }}"><input type="hidden" name="user_id" value="{{ u[0] }}">
+                        <button type="submit" name="action" value="update" class="update-btn">{{ t('Save') }}</button></form>
+                    <a href="{{ url_for('view', kind='users', rid=u[0]) }}" class="clear-btn">{{ t('View') }}</a>
+                    <form method="POST" data-confirm="{{ t('Delete this user?') }}"><input type="hidden" name="user_id" value="{{ u[0] }}">
+                        <button type="submit" name="action" value="delete" class="delete-btn">{{ t('Delete') }}</button></form>
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">{{ t('No Users Found') }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="{{ get_lang() }}" dir="{{ 'rtl' if get_lang() == 'ps' else 'ltr' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t('Create account') }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+{{ bg_phones() }}
+<div class="card">
+  <div class="brand-box">{{ logo(60) }}<strong>Tisla Mobile</strong><span>Mobile Store</span></div>
+  <div class="lang"><a href="{{ url_for('set_lang', code='ps') }}" class="{{ 'on' if get_lang() == 'ps' }}">پښتو</a><a href="{{ url_for('set_lang', code='en') }}" class="{{ 'on' if get_lang() == 'en' }}">English</a></div>
+  <h2>{{ t('Create customer account') }}</h2>
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  <form method="POST">
+    <input type="text" name="name" minlength="2" maxlength="100" placeholder="{{ t('Full name') }}" required>
+    <input type="text" name="phone" pattern="\+?[0-9][0-9 \-]{6,17}" maxlength="20" inputmode="tel" placeholder="{{ t('Phone') }}">
+    <input type="text" name="address" maxlength="200" placeholder="{{ t('Address') }}">
+    <input type="text" name="username" minlength="3" maxlength="30" pattern="\S+" placeholder="{{ t('Username') }}" autocomplete="off" required>
+    <input type="password" name="password" placeholder="{{ t('Password (4+ characters)') }}" minlength="4" maxlength="64" autocomplete="new-password" required>
+    <button type="submit">{{ t('Create account') }}</button>
+  </form>
+  <p><a href="{{ url_for('login') }}">{{ t('Back to login') }}</a></p>
+</div>
+</body>
+</html>
