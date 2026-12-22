@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="header">
+    <h1>Dashboard</h1>
+    <p>Welcome, {{ session.username }}</p>
+</div>
+
+<div class="cards">
+
+    <a class="card-item" href="{{ url_for('product') }}">
+        <div class="num">{{ counts.products }}</div>
+        <div class="label">Products</div>
+    </a>
+
+    <a class="card-item" href="{{ url_for('stock') }}">
+        <div class="num">{{ counts.stock }}</div>
+        <div class="label">Stock Records</div>
+    </a>
+
+    <a class="card-item" href="{{ url_for('orders') }}">
+        <div class="num">{{ counts.orders }}</div>
+        <div class="label">Orders</div>
+    </a>
+
+    <a class="card-item" href="{{ url_for('customers') }}">
+        <div class="num">{{ counts.customers }}</div>
+        <div class="label">Customers</div>
+    </a>
+
+    <a class="card-item" href="{{ url_for('employees') }}">
+        <div class="num">{{ counts.employees }}</div>
+        <div class="label">Employees</div>
+    </a>
+
+    {% if session.role == 'ADMIN' %}
+    <a class="card-item" href="{{ url_for('users') }}">
+        <div class="num">{{ counts.users }}</div>
+        <div class="label">Users</div>
+    </a>
+    {% endif %}
+
+</div>
+
+{% endblock %}
